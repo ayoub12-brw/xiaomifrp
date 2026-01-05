@@ -1,0 +1,10 @@
+# Ignore Python cache and environment
+__pycache__/
+.venv/
+*.pyc
+users.db
+*.sqlite3
+.env
+.DS_Store
+.idea/
+.vscode/
