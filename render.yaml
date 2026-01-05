@@ -1,0 +1,9 @@
+# Optional: Render deploy configuration
+services:
+  - type: web
+    name: xiaomifrp
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn server:app
+    plan: free
+    autoDeploy: true
