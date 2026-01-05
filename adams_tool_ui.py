@@ -76,7 +76,7 @@ class HanoverToolUI(QWidget):
             return
         headers = {'Authorization': f'Bearer {self.token}'}
         try:
-            resp = requests.get('http://127.0.0.1:5000/get_credits', headers=headers)
+            resp = requests.get('https://xiaomifrp.onrender.com/get_credits', headers=headers)
             data = resp.json()
             if resp.status_code == 200 and 'credits' in data:
                 self.credits_label.setText(f"Available Credits | {data['credits']}")
@@ -183,7 +183,7 @@ class HanoverToolUI(QWidget):
                 return
             headers = {'Authorization': f'Bearer {self.token}'}
             try:
-                resp = requests.post('http://127.0.0.1:5000/operation', json={'operation': op}, headers=headers)
+                resp = requests.post('https://xiaomifrp.onrender.com/operation', json={'operation': op}, headers=headers)
                 data = resp.json()
                 if resp.status_code == 200:
                     self.logs.append(f"[SUCCESS] {op_label}: {data.get('message', 'تمت العملية بنجاح!')}")

@@ -25,19 +25,226 @@ def home():
 # --- ADMIN PAGE HTML TEMPLATE (مؤقت) ---
 admin_html = '''
 <html dir="rtl">
-<head><title>لوحة الإدارة</title></head>
+<head>
+<title>لوحة الإدارة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family: 'Cairo', Tahoma, Arial, sans-serif; background: #22232a; color: #e0e0e0; margin:0; }
+.admin-header { background: linear-gradient(90deg, #00e6e6 0%, #0099ff 100%); color: #23242a; padding: 28px 0 18px 0; border-radius: 0 0 24px 24px; box-shadow: 0 4px 24px #00e6e655; text-align: center; }
+.admin-header h1 { font-size: 2.2em; margin-bottom: 8px; letter-spacing: 1px; }
+.admin-header p { font-size: 1.15em; }
+.divider { border-bottom: 2px solid #00e6e6; margin: 32px auto 18px auto; max-width: 700px; opacity: 0.18; }
+.stats-cards { display: flex; gap: 24px; justify-content: center; margin: 32px 0 18px 0; }
+.stat-card { background: linear-gradient(135deg, #23242a 60%, #00e6e6 100%); color: #00e6e6; border-radius: 18px; box-shadow: 0 2px 16px #00e6e633; padding: 24px 32px; min-width: 180px; text-align: center; font-size: 1.18em; font-weight: bold; transition: transform 0.2s; }
+.stat-card span { display: block; color: #fff; font-size: 2.1em; margin-bottom: 6px; font-weight: bold; }
+.stat-card:hover { transform: scale(1.04); box-shadow: 0 6px 32px #00e6e655; }
+.notif, .logs, .users-table { background: #18191d; border-radius: 14px; box-shadow: 0 2px 12px #0007; margin: 18px 0; padding: 18px; }
+.notif h2, .logs h2, .users-table h2 { color: #00e6e6; margin-bottom: 12px; }
+.users-table table { width: 100%; border-collapse: collapse; font-size: 1.08em; }
+.users-table th, .users-table td { border: 1px solid #333; padding: 14px 10px; text-align: center; transition: background 0.2s; }
+.users-table th { background: #00e6e6; color: #23242a; font-size: 1.1em; }
+.users-table tr:nth-child(even) { background: #23242a; }
+.users-table tr:nth-child(odd) { background: #22232a; }
+.users-table tr:hover { background: #2a2d38; }
+.users-table input[type="text"] { padding: 7px; border-radius: 6px; border: 1.5px solid #00e6e6; background: #23242a; color: #fff; font-size: 1em; width: 120px; }
+.users-table select { padding: 6px; border-radius: 6px; border: 1.5px solid #00e6e6; background: #23242a; color: #fff; font-size: 1em; }
+.users-table button { padding: 7px 18px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; font-size: 1em; margin: 0 2px; transition: background 0.2s, color 0.2s; }
+.users-table .edit { background: linear-gradient(90deg, #0099ff 0%, #00e6e6 100%); color: #fff; }
+.users-table .delete { background: linear-gradient(90deg, #ff4444 0%, #ff8888 100%); color: #fff; }
+.users-table .edit:hover { background: linear-gradient(90deg, #007acc 0%, #00b3b3 100%); color: #fff; }
+.users-table .delete:hover { background: linear-gradient(90deg, #cc0000 0%, #ff4444 100%); color: #fff; }
+.search-box { margin-bottom: 12px; }
+.search-box input { padding: 9px; border-radius: 6px; border: 1.5px solid #00e6e6; width: 230px; font-size: 1em; }
+.search-box button { padding: 9px 20px; border-radius: 6px; border: none; background: #00e6e6; color: #23242a; font-weight: bold; margin-right: 8px; font-size: 1em; transition: background 0.2s, color 0.2s; }
+.search-box button:hover { background: #0099ff; color: #fff; }
+.msg { text-align: center; margin: 14px 0 0 0; font-size: 1.08em; z-index: 1; position: relative; padding: 10px 0; border-radius: 8px; transition: opacity 0.5s; }
+.msg.error { color: #fff; background: #ff6666cc; border: 1.5px solid #ff4444; }
+.msg.success { color: #fff; background: #00e676cc; border: 1.5px solid #00e676; }
+.msg.info { color: #23242a; background: #00e6e6cc; border: 1.5px solid #00e6e6; }
+footer { background: #18191d; color: #00e6e6; text-align: center; padding: 18px 0 10px 0; border-radius: 18px 18px 0 0; margin-top: 32px; font-size: 1.08em; box-shadow: 0 -2px 12px #0007; letter-spacing: 1px; }
+@media (max-width: 900px) { .stats-cards { flex-direction: column; gap: 12px; align-items: center; } .stat-card { min-width: 120px; padding: 16px 8px; font-size: 1em; } }
+@media (max-width: 700px) {
+    .notif, .logs, .users-table, .admin-header, footer { padding: 8px !important; }
+    .stat-card { padding: 10px 2px; font-size: 0.95em; }
+    .users-table th, .users-table td { padding: 7px 2px; font-size: 0.95em; }
+}
+</style>
+<script>
+function searchUsers() {
+    var input = document.getElementById('searchInput').value.toLowerCase();
+    var rows = document.querySelectorAll('.users-table tbody tr');
+    rows.forEach(function(row) {
+        var email = row.querySelector('.user-email').textContent.toLowerCase();
+        var username = row.querySelector('.user-username').textContent.toLowerCase();
+        if (email.includes(input) || username.includes(input)) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+}
+</script>
+</head>
 <body>
-<h1>لوحة الإدارة</h1>
-<p>مرحباً {{ username }} ({{ email }})</p>
-<p>عدد المستخدمين: {{ stats['users'] }}</p>
-<p>عدد العمليات: {{ stats['logs'] }}</p>
-<p>إجمالي الرصيد: {{ stats['total_credits'] }}</p>
-<h2>الإشعارات</h2>
-<ul>{% for n in notifications %}<li>{{ n }}</li>{% endfor %}</ul>
-<h2>المستخدمون</h2>
-<ul>{% for u in users %}<li>{{ u }}</li>{% endfor %}</ul>
-<h2>سجل العمليات</h2>
-<ul>{% for l in logs %}<li>{{ l }}</li>{% endfor %}</ul>
+<div class="admin-header">
+    <h1>لوحة الإدارة</h1>
+    <p>مرحباً <b>{{ username }}</b> (<span style="color:#007acc">{{ email }}</span>)</p>
+</div>
+<div class="divider"></div>
+<div class="stats-cards">
+    <div class="stat-card">
+        <span>{{ stats['users'] }}</span>
+        مستخدم
+    </div>
+    <div class="stat-card">
+        <span>{{ stats['logs'] }}</span>
+        عملية
+    </div>
+    <div class="stat-card">
+        <span>{{ stats['total_credits'] }}</span>
+        إجمالي الرصيد
+    </div>
+</div>
+<div style="max-width: 480px; margin: 0 auto 24px auto; background: #18191d; border-radius: 14px; box-shadow: 0 2px 12px #0007; padding: 18px;">
+    <canvas id="statsChart" height="120"></canvas>
+</div>
+<div class="divider"></div>
+<script>
+const ctx = document.getElementById('statsChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: ['المستخدمون', 'العمليات', 'إجمالي الرصيد'],
+        datasets: [{
+            label: 'إحصائيات عامة',
+            data: [{{ stats['users'] }}, {{ stats['logs'] }}, {{ stats['total_credits'] }}],
+            backgroundColor: [
+                'rgba(0,230,230,0.7)',
+                'rgba(0,153,255,0.7)',
+                'rgba(0,230,102,0.7)'
+            ],
+            borderColor: [
+                'rgba(0,230,230,1)',
+                'rgba(0,153,255,1)',
+                'rgba(0,230,102,1)'
+            ],
+            borderWidth: 2
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false },
+            title: { display: true, text: 'إحصائيات النظام', color: '#00e6e6', font: { size: 18 } }
+        },
+        scales: {
+            y: { beginAtZero: true, ticks: { color: '#fff', font: { size: 14 } }, grid: { color: '#333' } },
+            x: { ticks: { color: '#fff', font: { size: 14 } }, grid: { color: '#333' } }
+        }
+    }
+});
+</script>
+<div class="notif">
+    <h2>الإشعارات</h2>
+    <ul>{% for n in notifications %}<li>{{ n }}</li>{% endfor %}</ul>
+</div>
+<div class="users-table">
+    <h2>المستخدمون</h2>
+    <div class="search-box">
+        <input id="searchInput" type="text" placeholder="بحث عن مستخدم..." onkeyup="searchUsers()">
+        <button onclick="searchUsers()">بحث</button>
+    </div>
+    <table>
+        <thead>
+            <tr><th>الاسم</th><th>البريد</th><th>الرصيد</th><th>الدور</th><th>تعديل</th><th>حذف</th></tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+                        <tr>
+                                <td class="user-username">
+                                    <img src="https://ui-avatars.com/api/?name={{ u[1]|urlencode }}&background=00e6e6&color=23242a&rounded=true&size=32" alt="avatar" style="vertical-align:middle;border-radius:50%;margin-left:6px;width:32px;height:32px;box-shadow:0 1px 4px #00e6e655;">
+                                    {{ u[1] }}
+                                </td>
+                                <td class="user-email">{{ u[2] }}</td>
+                                <td>
+                                    {{ u[4] }}
+                                    <form method="post" action="/admin/add_credit" style="display:inline; margin-right:8px;">
+                                        <input type="hidden" name="id" value="{{ u[0] }}">
+                                        <input type="number" name="amount" min="1" max="100000" placeholder="+رصيد" style="width:60px; padding:3px 6px; border-radius:6px; border:1px solid #00e6e6; background:#23242a; color:#fff; font-size:0.95em;">
+                                        <button type="submit" style="background:#00e676; color:#23242a; font-weight:bold; border:none; border-radius:6px; padding:4px 10px; margin-right:2px; cursor:pointer;">إضافة</button>
+                                    </form>
+                                </td>
+                                <td>{{ u[5] }}</td>
+                                <td>
+                                    <form method="post" action="/admin/edit_user" style="display:inline;">
+                                        <input type="hidden" name="id" value="{{ u[0] }}">
+                                        <input type="text" name="username" value="{{ u[1] }}" style="width:90px;">
+                                        <select name="role">
+                                            <option value="user" {% if u[5]=='user' %}selected{% endif %}>user</option>
+                                            <option value="admin" {% if u[5]=='admin' %}selected{% endif %}>admin</option>
+                                        </select>
+                                        <button class="edit" type="submit">حفظ</button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <form method="post" action="/admin/delete_user" style="display:inline;" onsubmit="return confirm('هل أنت متأكد من حذف المستخدم؟');">
+                                        <input type="hidden" name="id" value="{{ u[0] }}">
+                                        <button class="delete" type="submit">حذف</button>
+                                    </form>
+                                </td>
+<!-- إشعار فوري عند التعديل أو الحذف تم حذفه بناءً على طلبك -->
+            # إضافة رصيد للمستخدم
+            @app.route('/admin/add_credit', methods=['POST'])
+            def admin_add_credit():
+                user_id = request.form.get('id')
+                amount = request.form.get('amount')
+                try:
+                    amount = int(amount)
+                    if amount < 1:
+                        raise ValueError
+                except Exception:
+                    return redirect(url_for('admin_panel', msg='قيمة الرصيد غير صحيحة', msg_type='error'))
+                conn = sqlite3.connect(DB)
+                c = conn.cursor()
+                c.execute('UPDATE users SET credits = credits + ? WHERE id=?', (amount, user_id))
+                c.execute('SELECT email FROM users WHERE id=?', (user_id,))
+                user = c.fetchone()
+                if user:
+                    c.execute('INSERT INTO logs (user_email, action) VALUES (?, ?)', (user[0], f'admin_add_credit(+{amount})'))
+                    conn.commit()
+                    msg = f'تمت إضافة {amount} رصيد بنجاح'
+                    msg_type = 'success'
+                else:
+                    msg = 'حدث خطأ أثناء إضافة الرصيد'
+                    msg_type = 'error'
+                conn.close()
+                return redirect(url_for('admin_panel', msg=msg, msg_type=msg_type))
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<div class="logs">
+    <h2>سجل العمليات</h2>
+    <ul>{% for l in logs %}<li>{{ l }}</li>{% endfor %}</ul>
+</div>
+</div>
+<footer>
+        &copy; {{ year|default(2026) }} <span style="color:#0099ff">Hanover Tool</span> | جميع الحقوق محفوظة
+</footer>
+<script>
+// إخفاء الإشعار تلقائياً بعد 3 ثواني
+window.onload = function() {
+    var msg = document.getElementById('msgBox');
+    if (msg) {
+        setTimeout(function() {
+            msg.style.opacity = 0;
+            setTimeout(function(){ msg.style.display = 'none'; }, 500);
+        }, 3000);
+    }
+}
+</script>
 </body></html>
 '''
 
@@ -81,7 +288,6 @@ button:hover { background: linear-gradient(90deg, #00b3b3 0%, #007acc 100%); col
 <div class="center-box">
 <div class="center-title">تسجيل مستخدم جديد</div>
 {% if error %}<div class="msg error">{{ error }}</div>{% endif %}
-{% if msg %}<div class="msg success">{{ msg }}</div>{% endif %}
 <form method="post" autocomplete="off">
     <label>اسم المستخدم</label>
     <input name="username" type="text" required>
@@ -366,7 +572,7 @@ document.getElementById('loginForm').onsubmit = async function(e) {
 @app.route('/admin', methods=['GET'])
 def admin_panel():
     email = request.args.get('email')
-    # إذا لم يوجد بريد في الرابط، جرب استخراجه من التوكن
+    # إذا لم يوجد بريد في الرابط أو التوكن، استخدم بريد الأدمن الافتراضي
     if not email:
         token = None
         token = request.cookies.get('token')
@@ -381,8 +587,9 @@ def admin_panel():
                 email = data['email']
             except Exception:
                 pass
-    if not email:
-        return 'غير مصرح: لم يتم تحديد البريد'
+    if not email or email.strip() == '':
+        # بريد الأدمن الافتراضي
+        email = 'alatria199@gmail.com'
     conn = sqlite3.connect(DB)
     c = conn.cursor()
     c.execute('SELECT username, role FROM users WHERE email=?', (email,))
@@ -419,7 +626,10 @@ def admin_panel():
     logs = c.fetchall()
     conn.close()
     stats = {'users': users_count, 'logs': logs_count, 'total_credits': total_credits}
-    return render_template_string(admin_html, username=user[0], email=email, logs=logs, users=users, stats=stats, notifications=notifications)
+    # التقاط رسالة إشعار من الرابط إذا وجدت
+    msg = request.args.get('msg', '')
+    msg_type = request.args.get('msg_type', 'success')
+    return render_template_string(admin_html, username=user[0], email=email, logs=logs, users=users, stats=stats, notifications=notifications, msg=msg, msg_type=msg_type)
 
 
 
@@ -459,6 +669,7 @@ table.logs-table tr:nth-child(even) { background: #222; }
 </style>
 </head>
 <body>
+<!-- تم حذف إشعار الرسائل بناءً على طلبك -->
 <div class="navbar">
     <span class="logo">🔒 سيرفر الخدمات</span>
     <div class="nav-links" id="navLinks">
@@ -587,10 +798,14 @@ def admin_edit_user():
     conn = sqlite3.connect(DB)
     c = conn.cursor()
     c.execute('UPDATE users SET username=?, role=? WHERE id=?', (username, role, user_id))
-    c.execute('INSERT INTO logs (user_email, action) VALUES (?, ?)', (user_id, f'admin_edit_user'))
+    # سجل العملية باسم المستخدم
+    c.execute('SELECT email FROM users WHERE id=?', (user_id,))
+    user = c.fetchone()
+    if user:
+        c.execute('INSERT INTO logs (user_email, action) VALUES (?, ?)', (user[0], 'admin_edit_user'))
     conn.commit()
     conn.close()
-    return redirect(url_for('admin_panel', email=request.args.get('admin_email')))
+    return redirect(url_for('admin_panel', msg='تم حفظ التعديلات بنجاح', msg_type='success'))
 
 # حذف مستخدم
 @app.route('/admin/delete_user', methods=['POST'])
@@ -600,12 +815,20 @@ def admin_delete_user():
     c = conn.cursor()
     c.execute('SELECT email FROM users WHERE id=?', (user_id,))
     user = c.fetchone()
-    if user:
+    if user and user[0] == 'alatria199@gmail.com':
+        msg = 'لا يمكن حذف الأدمن الرئيسي من النظام!'
+        msg_type = 'error'
+    elif user:
         c.execute('DELETE FROM users WHERE id=?', (user_id,))
         c.execute('INSERT INTO logs (user_email, action) VALUES (?, ?)', (user[0], 'admin_delete_user'))
         conn.commit()
+        msg = 'تم حذف المستخدم بنجاح'
+        msg_type = 'success'
+    else:
+        msg = 'حدث خطأ أثناء الحذف'
+        msg_type = 'error'
     conn.close()
-    return redirect(url_for('admin_panel', email=request.args.get('admin_email', user[0] if user else '')))
+    return redirect(url_for('admin_panel', msg=msg, msg_type=msg_type))
 
 # سجل عمليات مفصل لكل مستخدم
 @app.route('/user_logs', methods=['GET'])
